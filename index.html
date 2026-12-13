@@ -114,6 +114,16 @@
             padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)) !important;
         }
 
+        /* 計時中按重設／快速時間：第一下進入「再按一次確認」狀態 */
+        .confirm-armed {
+            background-color: #dc2626 !important;
+            border-color: #fca5a5 !important;
+            color: #fff !important;
+            box-shadow: 0 0 18px rgba(239, 68, 68, 0.7) !important;
+            animation: urgent-pulse 0.8s infinite ease-in-out;
+        }
+        .preset-btn.confirm-armed { font-size: 0.7rem; letter-spacing: -0.03em; }
+
         @keyframes urgent-pulse {
             0%, 100% { opacity: 1; transform: scale(1); }
             50% { opacity: 0.8; transform: scale(0.98); }
@@ -215,7 +225,7 @@
                         <i id="fsPlayIcon" class="fa-solid fa-play"></i>
                         <span id="fsPlayText">開始</span>
                     </button>
-                    <button onclick="event.stopPropagation(); resetTimer();" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-5 py-2.5 rounded-xl font-bold text-base border border-slate-700 shadow-lg flex items-center space-x-2">
+                    <button onclick="event.stopPropagation(); guardedAction(this, resetTimer);" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-5 py-2.5 rounded-xl font-bold text-base border border-slate-700 shadow-lg flex items-center space-x-2">
                         <i class="fa-solid fa-rotate-right"></i>
                         <span>重設</span>
                     </button>
@@ -224,7 +234,7 @@
                         <span>退出全螢幕</span>
                     </button>
                 </div>
-                <span class="text-xs text-slate-500">（點擊螢幕任何空白區域皆可「開始 / 暫停」）</span>
+                <span class="text-xs text-slate-500">（時間到響鈴時，點擊螢幕任何地方即可靜音）</span>
             </div>
 
             <div id="progressBarContainer" class="w-full max-w-2xl bg-slate-800/60 h-2.5 shrink-0 rounded-full overflow-hidden mt-2 sm:mt-4 border border-slate-700/40">
@@ -236,16 +246,16 @@
 
     <footer id="appFooter" class="shrink-0 flex flex-col items-center space-y-2 sm:space-y-3 z-10 transition-all duration-300 max-w-6xl mx-auto w-full pt-1">
         <div id="presetsContainer" class="pt-2 grid grid-cols-4 md:grid-cols-8 gap-2 w-full">
-            <button onclick="setPreset(1)" class="preset-btn bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white py-2 sm:py-3 px-1.5 rounded-xl border border-slate-800 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md">1 分鐘</button>
-            <button onclick="setPreset(3)" class="preset-btn bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white py-2 sm:py-3 px-1.5 rounded-xl border border-slate-800 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md">3 分鐘</button>
-            <button onclick="setPreset(5)" class="preset-btn bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white py-2 sm:py-3 px-1.5 rounded-xl border border-slate-800 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md">5 分鐘</button>
-            <button onclick="setPreset(10)" class="preset-btn bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white py-2 sm:py-3 px-1.5 rounded-xl border border-slate-800 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md">10 分鐘</button>
-            <button onclick="setPreset(15)" class="preset-btn bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white py-2 sm:py-3 px-1.5 rounded-xl border border-slate-800 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md">15 分鐘</button>
-            <button onclick="setPreset(25)" class="preset-btn relative bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white py-2 sm:py-3 px-1.5 rounded-xl border border-slate-800 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md">
+            <button onclick="guardedAction(this, () => setPreset(1))" class="preset-btn bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white py-2 sm:py-3 px-1.5 rounded-xl border border-slate-800 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md">1 分鐘</button>
+            <button onclick="guardedAction(this, () => setPreset(3))" class="preset-btn bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white py-2 sm:py-3 px-1.5 rounded-xl border border-slate-800 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md">3 分鐘</button>
+            <button onclick="guardedAction(this, () => setPreset(5))" class="preset-btn bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white py-2 sm:py-3 px-1.5 rounded-xl border border-slate-800 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md">5 分鐘</button>
+            <button onclick="guardedAction(this, () => setPreset(10))" class="preset-btn bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white py-2 sm:py-3 px-1.5 rounded-xl border border-slate-800 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md">10 分鐘</button>
+            <button onclick="guardedAction(this, () => setPreset(15))" class="preset-btn bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white py-2 sm:py-3 px-1.5 rounded-xl border border-slate-800 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md">15 分鐘</button>
+            <button onclick="guardedAction(this, () => setPreset(25))" class="preset-btn relative bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white py-2 sm:py-3 px-1.5 rounded-xl border border-slate-800 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md">
                 25 分鐘
                 <span class="preset-sub absolute -top-2 left-1/2 -translate-x-1/2 z-10 whitespace-nowrap px-1.5 rounded-full bg-blue-900 border border-blue-700/60 text-blue-200 text-[9px] leading-[14px] font-normal tracking-tighter pointer-events-none">寶可夢賽</span>
             </button>
-            <button onclick="setPreset(30)" class="preset-btn bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white py-2 sm:py-3 px-1.5 rounded-xl border border-slate-800 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md">30 分鐘</button>
+            <button onclick="guardedAction(this, () => setPreset(30))" class="preset-btn bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white py-2 sm:py-3 px-1.5 rounded-xl border border-slate-800 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md">30 分鐘</button>
             <button onclick="openCustomModal()" class="col-span-1 bg-slate-800/80 hover:bg-slate-700 text-blue-400 hover:text-blue-300 py-2 sm:py-3 px-1.5 rounded-xl border border-blue-900/40 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md flex items-center justify-center space-x-1.5">
                 <i class="fa-solid fa-pen-to-square"></i>
                 <span>自訂</span>
@@ -253,7 +263,7 @@
         </div>
 
         <div id="mainControls" class="flex items-center justify-center space-x-3 sm:space-x-4 w-full">
-            <button id="resetBtn" onclick="resetTimer()" class="flex-1 max-w-[180px] sm:max-w-[200px] bg-slate-800 hover:bg-slate-700 text-slate-200 py-2.5 sm:py-4 px-4 sm:px-6 rounded-2xl font-bold text-sm sm:text-base md:text-lg border border-slate-700 transition active:scale-95 shadow-xl flex items-center justify-center space-x-2">
+            <button id="resetBtn" onclick="guardedAction(this, resetTimer)" class="flex-1 max-w-[180px] sm:max-w-[200px] bg-slate-800 hover:bg-slate-700 text-slate-200 py-2.5 sm:py-4 px-4 sm:px-6 rounded-2xl font-bold text-sm sm:text-base md:text-lg border border-slate-700 transition active:scale-95 shadow-xl flex items-center justify-center space-x-2">
                 <i class="fa-solid fa-rotate-right"></i>
                 <span>重設</span>
             </button>
@@ -664,6 +674,55 @@
                 playFinalAlarmOnce();
                 startAlarmLoop();
                 updateStatus('時間到！加時中', 'bg-red-500', 'text-red-400');
+                setPlayLabels();
+            }
+        }
+
+        function isAlarmRinging() {
+            return alarmInterval !== null || !stopAlarmContainer.classList.contains('hidden');
+        }
+
+        // 計時中（或已跑過一段時間的暫停中）按重設／快速時間，需在 3 秒內再按一次確認
+        let armedBtn = null;
+        let armedTimer = null;
+        function disarmConfirm() {
+            if (armedBtn) {
+                armedBtn.innerHTML = armedBtn.dataset.originalHtml;
+                armedBtn.classList.remove('confirm-armed');
+                armedBtn = null;
+            }
+            clearTimeout(armedTimer);
+            armedTimer = null;
+        }
+        function guardedAction(btn, action) {
+            const inProgress = isRunning || remainingSeconds !== totalSeconds;
+            if (!inProgress) {
+                disarmConfirm();
+                action();
+                return;
+            }
+            if (armedBtn === btn) {
+                disarmConfirm();
+                action();
+                return;
+            }
+            disarmConfirm();
+            armedBtn = btn;
+            btn.dataset.originalHtml = btn.innerHTML;
+            btn.classList.add('confirm-armed');
+            btn.innerHTML = '<span class="whitespace-nowrap">再按一次確認</span>';
+            playBeep(300, 0.08);
+            armedTimer = setTimeout(disarmConfirm, 3000);
+        }
+
+        function setPlayLabels() {
+            const overtime = remainingSeconds <= 0;
+            if (isRunning) {
+                startPauseText.textContent = overtime ? "暫停加時" : "暫停計時";
+                fsPlayText.textContent = overtime ? "暫停加時" : "暫停";
+            } else if (remainingSeconds !== totalSeconds) {
+                startPauseText.textContent = overtime ? "繼續加時" : "繼續計時";
+                fsPlayText.textContent = overtime ? "繼續加時" : "繼續";
             }
         }
 
@@ -687,6 +746,7 @@
             fsPlayBtn.className = "bg-amber-600 hover:bg-amber-500 text-white px-6 py-2.5 rounded-xl font-bold text-base border border-amber-400/40 shadow-lg flex items-center space-x-2";
             fsPlayIcon.className = "fa-solid fa-pause";
             fsPlayText.textContent = "暫停";
+            setPlayLabels();
 
             if (remainingSeconds <= 0) {
                 updateStatus('加時進行中', 'bg-red-500', 'text-red-400');
@@ -717,6 +777,7 @@
             fsPlayBtn.className = "bg-blue-600 hover:bg-blue-500 text-white px-6 py-2.5 rounded-xl font-bold text-base border border-blue-400/40 shadow-lg flex items-center space-x-2";
             fsPlayIcon.className = "fa-solid fa-play";
             fsPlayText.textContent = "繼續";
+            setPlayLabels();
 
             updateStatus('計時暫停', 'bg-amber-500', 'text-amber-400');
             playBeep(329.63, 0.1);
@@ -860,8 +921,11 @@
             setTimeout(fitTimer, 350);
         }
 
+        // 平常點畫面不會暫停；只有時間到響鈴時，點畫面任何地方即可靜音（加時繼續跑）
         timerCard.addEventListener('click', () => {
-            toggleStartPause();
+            if (isAlarmRinging()) {
+                stopAlarmSound();
+            }
         });
 
         window.onload = function() {
