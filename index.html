@@ -80,7 +80,9 @@
             #appFooter { row-gap: 0.4rem; }
             #presetsContainer { padding-top: 0; }
             #appFooter > * + * { margin-top: 0.4rem !important; }
-            #appSubtitle { display: none; }
+            #appSubtitle { display: none !important; }
+            #titleBlock { flex-direction: row; align-items: center; gap: 0.5rem; }
+            #titleBlock > div { margin-top: 0; }
             #appHeader { padding-bottom: 0.25rem; }
             #appHeader button { padding: 0.3rem 0.6rem; }
             #appHeader h1 { font-size: 0.95rem; }
@@ -113,6 +115,26 @@
             justify-content: center !important;
             padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)) !important;
         }
+
+        /* 版本號＝強制更新按鈕 */
+        .build-tag {
+            font-size: 0.68rem;
+            line-height: 1.4;
+            color: #94a3b8;
+            background: rgba(148, 163, 184, 0.12);
+            border: 1px solid rgba(148, 163, 184, 0.35);
+            border-radius: 9999px;
+            padding: 1px 9px;
+            white-space: nowrap;
+            cursor: pointer;
+        }
+        .build-tag::before { content: "⟳ "; }
+        .build-tag:hover, .build-tag:focus-visible { color: #e2e8f0; border-color: #94a3b8; }
+        @media (max-width: 360px) {
+            #logoBox, .build-tag .ver-label { display: none; }
+            .build-tag { font-size: 0.6rem; padding: 1px 6px; }
+        }
+        .build-tag.is-updating { color: #fbbf24; border-color: #f59e0b; }
 
         /* iPad/iPhone：取消「點兩下放大」手勢的等待，讓按鈕第一下就反應 */
         html, body, button, select, #timerCard {
@@ -174,12 +196,16 @@
 
     <header id="appHeader" class="shrink-0 flex items-center justify-between z-10 w-full max-w-6xl mx-auto transition-all duration-300 pb-2">
         <div class="flex items-center space-x-3">
-            <div class="bg-blue-600/20 border border-blue-500/30 p-2 sm:p-2.5 rounded-2xl text-blue-400">
+            <div id="logoBox" class="bg-blue-600/20 border border-blue-500/30 p-2 sm:p-2.5 rounded-2xl text-blue-400">
                 <i class="fa-solid fa-stopwatch text-lg sm:text-2xl"></i>
             </div>
-            <div>
+            <div id="titleBlock" class="flex flex-col">
                 <h1 class="text-base sm:text-lg md:text-xl font-bold tracking-wider text-slate-100">賽事專業計時器</h1>
-                <p id="appSubtitle" class="text-[10px] sm:text-xs text-slate-400">Pro Sports Countdown • 本地離線專用</p>
+                <div class="flex items-center gap-2 mt-0.5">
+                    <p id="appSubtitle" class="hidden sm:block text-xs text-slate-400">Pro Sports Countdown • 本地離線專用</p>
+                    <!-- 版本號＝強制更新按鈕（每次更新網頁時一併修改 APP_VERSION） -->
+                    <button type="button" class="build-tag" id="buildTag" onclick="forceUpdateApp()" title="點擊強制更新：清除快取並重新載入最新版本"><span class="ver-label">版本：</span><span id="buildVersion"></span></button>
+                </div>
             </div>
         </div>
 
@@ -396,6 +422,41 @@
     </script>
 
     <script>
+        // 版本號：每次更新網頁時修改（台灣時間）
+        const APP_VERSION = '2026-12-13 13:46';
+        document.getElementById('buildVersion').textContent = APP_VERSION;
+
+        // 強制更新：清除所有快取與 Service Worker，再帶防快取參數重新載入最新網頁
+        async function forceUpdateApp() {
+            const tag = document.getElementById('buildTag');
+            tag.classList.add('is-updating');
+            tag.textContent = '正在更新到最新版本…';
+            try {
+                if ('caches' in window) {
+                    const names = await caches.keys();
+                    await Promise.all(names.map((name) => caches.delete(name)));
+                }
+                if ('serviceWorker' in navigator) {
+                    const regs = await navigator.serviceWorker.getRegistrations();
+                    await Promise.all(regs.map((reg) => reg.unregister()));
+                }
+            } catch (err) {
+                console.warn('快取清理略過：', err);
+            }
+            const url = new URL(window.location.href);
+            url.searchParams.set('v', Date.now());
+            window.location.replace(url.toString());
+        }
+
+        // 強制更新後把網址上的 ?v= 拿掉，網址保持乾淨（加入主畫面或書籤時不會帶到）
+        (function cleanVersionParam() {
+            const url = new URL(window.location.href);
+            if (url.searchParams.has('v')) {
+                url.searchParams.delete('v');
+                history.replaceState(null, '', url.pathname + url.search + url.hash);
+            }
+        })();
+
         let totalSeconds = 1500;
         let remainingSeconds = 1500;
         let timerInterval = null;
