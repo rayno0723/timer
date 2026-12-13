@@ -95,6 +95,8 @@
             #progressBarContainer { margin-top: 0.4rem; height: 0.4rem; }
             #fullscreenControls { margin-top: 0.4rem; }
             #fullscreenControls > span { display: none; }
+            #stopAlarmContainer { margin: 0.25rem 0; }
+            #stopAlarmBtn { padding: 0.4rem 1.5rem; font-size: 1.25rem; }
             main { padding-top: 0.35rem !important; padding-bottom: 0.35rem !important; }
         }
 
@@ -188,8 +190,8 @@
             </div>
             </div>
 
-            <div id="stopAlarmContainer" class="mb-3 hidden">
-                <button onclick="event.stopPropagation(); stopAlarmSound();" class="bg-red-600 hover:bg-red-500 text-white px-5 py-2 rounded-xl font-bold text-xs sm:text-sm shadow-[0_0_15px_rgba(239,68,68,0.6)] flex items-center space-x-2 animate-bounce">
+            <div id="stopAlarmContainer" class="w-full flex justify-center my-2 sm:my-3 hidden">
+                <button id="stopAlarmBtn" onclick="event.stopPropagation(); stopAlarmSound();" class="w-full max-w-md bg-red-600 hover:bg-red-500 active:scale-95 text-white px-8 py-4 sm:py-5 rounded-2xl font-black text-2xl sm:text-3xl border-2 border-red-300/60 shadow-[0_0_35px_rgba(239,68,68,0.8)] flex items-center justify-center space-x-3 transition">
                     <i class="fa-solid fa-bell-slash"></i>
                     <span>停止鈴聲</span>
                 </button>
@@ -273,11 +275,11 @@
             <div class="grid grid-cols-2 gap-4 mb-6">
                 <div>
                     <label class="block text-xs font-medium text-slate-400 mb-1.5 uppercase tracking-wider">分鐘 Minutes</label>
-                    <input type="number" id="customMinutes" min="0" max="180" value="25" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3.5 text-xl font-mono-time text-white focus:outline-none focus:border-blue-500">
+                    <div class="relative"><select id="customMinutes" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3.5 text-xl font-mono-time text-white focus:outline-none focus:border-blue-500 appearance-none cursor-pointer"></select><i class="fa-solid fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"></i></div>
                 </div>
                 <div>
                     <label class="block text-xs font-medium text-slate-400 mb-1.5 uppercase tracking-wider">秒數 Seconds</label>
-                    <input type="number" id="customSeconds" min="0" max="59" value="0" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3.5 text-xl font-mono-time text-white focus:outline-none focus:border-blue-500">
+                    <div class="relative"><select id="customSeconds" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3.5 text-xl font-mono-time text-white focus:outline-none focus:border-blue-500 appearance-none cursor-pointer"></select><i class="fa-solid fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none"></i></div>
                 </div>
             </div>
             <div class="flex space-x-3">
@@ -700,6 +702,10 @@
 
         function pauseTimer() {
             timerTick();
+            // 時間到響鈴時，按暫停（或點畫面）也會一併停止鈴聲
+            if (alarmInterval || !stopAlarmContainer.classList.contains('hidden')) {
+                stopAlarmSound();
+            }
             isRunning = false;
             clearInterval(timerInterval);
             endTime = null;
@@ -760,7 +766,23 @@
             statusDot.className = `w-2.5 h-2.5 rounded-full animate-pulse ${dotColor}`;
         }
 
+        // 自訂時間：下拉整數選單（分 0–180、秒 0–59）
+        function fillSelect(id, max) {
+            const el = document.getElementById(id);
+            for (let i = 0; i <= max; i++) {
+                const opt = document.createElement('option');
+                opt.value = i;
+                opt.textContent = String(i).padStart(2, '0');
+                el.appendChild(opt);
+            }
+        }
+        fillSelect('customMinutes', 180);
+        fillSelect('customSeconds', 59);
+
         function openCustomModal() {
+            // 預設帶入目前設定的時間
+            document.getElementById('customMinutes').value = Math.min(180, Math.floor(totalSeconds / 60));
+            document.getElementById('customSeconds').value = totalSeconds % 60;
             customModal.classList.remove('hidden');
         }
 
