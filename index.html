@@ -680,16 +680,11 @@
 
             const prev = remainingSeconds;
             remainingSeconds = newRemaining;
-            const jumped = prev - newRemaining > 1; // 從背景回來，一次跳過多秒
 
-            if (!jumped && remainingSeconds <= 10 && remainingSeconds > 0) {
-                playBeep(600, 0.1);
-            }
             updateDisplay();
 
             if (prev > 0 && remainingSeconds <= 0) {
                 alarmStopped = false;
-                playFinalAlarmOnce();
                 startAlarmLoop();
                 updateStatus('時間到！加時中', 'bg-red-500', 'text-red-400');
                 setPlayLabels();
