@@ -43,18 +43,58 @@
             background-color: #050505;
         }
 
+        :root { --timer-size: 6rem; --pad: 0.75rem; }
+        @media (min-width: 640px) { :root { --pad: 1.25rem; } }
+        @media (min-width: 768px) and (min-height: 700px) { :root { --pad: 2rem; } }
+
+        /* 整頁固定為一個螢幕高，不需要往下滑 */
+        html, body { height: 100%; overflow: hidden; }
+        #mainBody {
+            height: 100vh;
+            height: 100dvh;
+            padding-top: max(var(--pad), env(safe-area-inset-top));
+            padding-bottom: max(var(--pad), env(safe-area-inset-bottom));
+            padding-left: max(var(--pad), env(safe-area-inset-left));
+            padding-right: max(var(--pad), env(safe-area-inset-right));
+        }
+
+        /* 數字大小由 fitTimer() 依可用空間自動計算 */
         .timer-number {
-            font-size: clamp(5rem, 22vw, 22vh);
+            font-size: var(--timer-size);
+            line-height: 0.9;
+        }
+        .colon-separator {
+            font-size: calc(var(--timer-size) * 0.7);
             line-height: 0.9;
         }
 
-        .is-fullscreen .timer-number {
-            font-size: clamp(8rem, 30vw, 40vh) !important;
-            line-height: 0.85;
-        }
+        #clockRow { font-size: clamp(0.75rem, 1.8vh, 1rem); }
+        .is-fullscreen #clockRow { font-size: clamp(0.9rem, 2.6vh, 1.75rem); }
 
-        .is-fullscreen .colon-separator {
-            font-size: clamp(6rem, 22vw, 32vh) !important;
+        /* 矮螢幕（手機橫放、小視窗）：快速時間排成一列並縮小按鈕 */
+        @media (max-height: 560px) {
+            #presetsContainer { grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0.35rem; }
+            #presetsContainer > button { padding-top: 0.35rem; padding-bottom: 0.35rem; }
+            #presetsContainer .preset-sub { display: none; }
+            #mainControls button { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+            #appFooter { row-gap: 0.4rem; }
+            #appFooter > * + * { margin-top: 0.4rem !important; }
+            #appSubtitle { display: none; }
+            #appHeader { padding-bottom: 0.25rem; }
+            #appHeader button { padding: 0.3rem 0.6rem; }
+            #appHeader h1 { font-size: 0.95rem; }
+            #appHeader .fa-stopwatch { font-size: 1rem; }
+            #mainControls button { font-size: 1rem; }
+            #timerCard { padding: 0.4rem 0.75rem; }
+            #topInfo { flex-direction: row; gap: 0.75rem; }
+            #statusBadge { margin-bottom: 0; padding: 0.15rem 0.75rem; font-size: 0.7rem; }
+            #clockRow { margin-bottom: 0; }
+            #minLabel, #secLabel { display: none; }
+            #displayContainer { margin-top: 0.15rem; margin-bottom: 0.15rem; }
+            #progressBarContainer { margin-top: 0.4rem; height: 0.4rem; }
+            #fullscreenControls { margin-top: 0.4rem; }
+            #fullscreenControls > span { display: none; }
+            main { padding-top: 0.35rem !important; padding-bottom: 0.35rem !important; }
         }
 
         .is-fullscreen-overlay {
@@ -68,7 +108,7 @@
             flex-direction: column !important;
             align-items: center !important;
             justify-content: center !important;
-            padding: 1.5rem !important;
+            padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)) !important;
         }
 
         @keyframes urgent-pulse {
@@ -99,16 +139,16 @@
         }
     </style>
 </head>
-<body class="bg-darkbg text-white min-h-[100dvh] w-screen overflow-y-auto flex flex-col justify-between p-3 sm:p-5 md:p-8 transition-colors duration-300" id="mainBody">
+<body class="bg-darkbg text-white w-screen overflow-hidden flex flex-col transition-colors duration-300" id="mainBody">
 
-    <header id="appHeader" class="flex items-center justify-between z-10 w-full max-w-6xl mx-auto transition-all duration-300 pb-2">
+    <header id="appHeader" class="shrink-0 flex items-center justify-between z-10 w-full max-w-6xl mx-auto transition-all duration-300 pb-2">
         <div class="flex items-center space-x-3">
             <div class="bg-blue-600/20 border border-blue-500/30 p-2 sm:p-2.5 rounded-2xl text-blue-400">
                 <i class="fa-solid fa-stopwatch text-lg sm:text-2xl"></i>
             </div>
             <div>
                 <h1 class="text-base sm:text-lg md:text-xl font-bold tracking-wider text-slate-100">賽事專業計時器</h1>
-                <p class="text-[10px] sm:text-xs text-slate-400">Pro Sports Countdown • 本地離線專用</p>
+                <p id="appSubtitle" class="text-[10px] sm:text-xs text-slate-400">Pro Sports Countdown • 本地離線專用</p>
             </div>
         </div>
 
@@ -132,11 +172,19 @@
         </div>
     </header>
 
-    <main class="flex-1 flex flex-col items-center justify-center my-auto py-2 sm:py-4 relative z-10 w-full max-w-6xl mx-auto">
-        <div id="timerCard" class="w-full flex flex-col items-center justify-center py-6 sm:py-8 md:py-10 px-4 rounded-3xl bg-panel/60 backdrop-blur-xl border border-slate-800/80 shadow-2xl transition-all duration-300 cursor-pointer select-none">
-            <div id="statusBadge" class="mb-2 sm:mb-4 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold tracking-widest uppercase bg-slate-800/90 text-slate-400 border border-slate-700/50 flex items-center space-x-2">
+    <main class="flex-1 min-h-0 flex flex-col items-center justify-center py-2 sm:py-3 relative z-10 w-full max-w-6xl mx-auto">
+        <div id="timerCard" class="w-full h-full min-h-0 overflow-hidden flex flex-col items-center justify-center py-3 sm:py-5 px-3 sm:px-4 rounded-3xl bg-panel/60 backdrop-blur-xl border border-slate-800/80 shadow-2xl transition-colors duration-300 cursor-pointer select-none">
+          <div id="cardInner" class="w-full flex flex-col items-center">
+            <div id="topInfo" class="flex flex-col items-center">
+            <div id="statusBadge" class="mb-2 sm:mb-3 px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold tracking-widest uppercase bg-slate-800/90 text-slate-400 border border-slate-700/50 flex items-center space-x-2">
                 <span class="w-2.5 h-2.5 rounded-full bg-slate-500 animate-pulse" id="statusDot"></span>
                 <span id="statusText">準備就緒</span>
+            </div>
+
+            <div id="clockRow" class="flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-slate-400 font-mono-time mb-1 sm:mb-2">
+                <span class="whitespace-nowrap"><i class="fa-regular fa-clock mr-1.5"></i><span class="font-sans">現在</span> <span id="nowClock" class="text-slate-200 font-bold">--:--:--</span></span>
+                <span class="whitespace-nowrap"><i class="fa-solid fa-flag-checkered mr-1.5"></i><span id="endLabel" class="font-sans">預計結束</span> <span id="endClock" class="text-slate-500 font-bold">--:--:--</span></span>
+            </div>
             </div>
 
             <div id="stopAlarmContainer" class="mb-3 hidden">
@@ -146,19 +194,19 @@
                 </button>
             </div>
 
-            <div id="displayContainer" class="flex items-center justify-center text-slate-100 font-mono-time my-2 sm:my-4">
+            <div id="displayContainer" class="flex items-center justify-center whitespace-nowrap text-slate-100 font-mono-time my-1 sm:my-2">
                 <div class="flex flex-col items-center">
                     <span id="minutesDisplay" class="timer-number font-extrabold tracking-tight drop-shadow-[0_10px_30px_rgba(0,0,0,0.9)]">25</span>
                     <span id="minLabel" class="text-[10px] sm:text-xs text-slate-400 tracking-widest font-sans font-medium uppercase mt-2">分 MINUTES</span>
                 </div>
-                <span id="colonSeparator" class="colon-separator text-[10vw] sm:text-[14vw] md:text-[140px] font-bold text-slate-500 pb-4 sm:pb-8 mx-1 sm:mx-3 animate-pulse">:</span>
+                <span id="colonSeparator" class="colon-separator font-bold text-slate-500 pb-[0.25em] mx-[0.08em] animate-pulse">:</span>
                 <div class="flex flex-col items-center">
                     <span id="secondsDisplay" class="timer-number font-extrabold tracking-tight drop-shadow-[0_10px_30px_rgba(0,0,0,0.9)]">00</span>
                     <span id="secLabel" class="text-[10px] sm:text-xs text-slate-400 tracking-widest font-sans font-medium uppercase mt-2">秒 SECONDS</span>
                 </div>
             </div>
 
-            <div id="fullscreenControls" class="hidden flex-col items-center space-y-3 mt-4">
+            <div id="fullscreenControls" class="hidden flex-col items-center space-y-2 mt-2 sm:mt-3">
                 <div class="flex items-center space-x-4">
                     <button onclick="event.stopPropagation(); toggleStartPause();" id="fsPlayBtn" class="bg-blue-600 hover:bg-blue-500 text-white px-6 py-2.5 rounded-xl font-bold text-base border border-blue-400/40 shadow-lg flex items-center space-x-2">
                         <i id="fsPlayIcon" class="fa-solid fa-play"></i>
@@ -176,37 +224,38 @@
                 <span class="text-xs text-slate-500">（點擊螢幕任何空白區域皆可「開始 / 暫停」）</span>
             </div>
 
-            <div id="progressBarContainer" class="w-full max-w-2xl bg-slate-800/60 h-2.5 rounded-full overflow-hidden mt-3 sm:mt-6 border border-slate-700/40">
+            <div id="progressBarContainer" class="w-full max-w-2xl bg-slate-800/60 h-2.5 shrink-0 rounded-full overflow-hidden mt-2 sm:mt-4 border border-slate-700/40">
                 <div id="progressBar" class="bg-blue-500 h-full w-full transition-all duration-300 rounded-full shadow-[0_0_12px_rgba(59,130,246,0.6)]"></div>
             </div>
+          </div>
         </div>
     </main>
 
-    <footer id="appFooter" class="flex flex-col items-center space-y-3 sm:space-y-4 z-10 transition-all duration-300 max-w-6xl mx-auto w-full pt-2">
+    <footer id="appFooter" class="shrink-0 flex flex-col items-center space-y-2 sm:space-y-3 z-10 transition-all duration-300 max-w-6xl mx-auto w-full pt-1">
         <div id="presetsContainer" class="grid grid-cols-4 md:grid-cols-8 gap-2 w-full">
-            <button onclick="setPreset(1)" class="preset-btn bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white py-2.5 sm:py-3 px-1.5 rounded-xl border border-slate-800 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md">1 分鐘</button>
-            <button onclick="setPreset(3)" class="preset-btn bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white py-2.5 sm:py-3 px-1.5 rounded-xl border border-slate-800 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md">3 分鐘</button>
-            <button onclick="setPreset(5)" class="preset-btn bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white py-2.5 sm:py-3 px-1.5 rounded-xl border border-slate-800 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md">5 分鐘</button>
-            <button onclick="setPreset(10)" class="preset-btn bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white py-2.5 sm:py-3 px-1.5 rounded-xl border border-slate-800 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md">10 分鐘</button>
-            <button onclick="setPreset(15)" class="preset-btn bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white py-2.5 sm:py-3 px-1.5 rounded-xl border border-slate-800 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md">15 分鐘</button>
-            <button onclick="setPreset(25)" class="preset-btn bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white py-2.5 sm:py-3 px-1.5 rounded-xl border border-slate-800 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md flex flex-col items-center justify-center">
+            <button onclick="setPreset(1)" class="preset-btn bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white py-2 sm:py-3 px-1.5 rounded-xl border border-slate-800 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md">1 分鐘</button>
+            <button onclick="setPreset(3)" class="preset-btn bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white py-2 sm:py-3 px-1.5 rounded-xl border border-slate-800 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md">3 分鐘</button>
+            <button onclick="setPreset(5)" class="preset-btn bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white py-2 sm:py-3 px-1.5 rounded-xl border border-slate-800 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md">5 分鐘</button>
+            <button onclick="setPreset(10)" class="preset-btn bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white py-2 sm:py-3 px-1.5 rounded-xl border border-slate-800 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md">10 分鐘</button>
+            <button onclick="setPreset(15)" class="preset-btn bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white py-2 sm:py-3 px-1.5 rounded-xl border border-slate-800 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md">15 分鐘</button>
+            <button onclick="setPreset(25)" class="preset-btn bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white py-2 sm:py-3 px-1.5 rounded-xl border border-slate-800 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md flex flex-col items-center justify-center">
                 <span>25 分鐘</span>
-                <span class="text-[9px] font-normal tracking-tighter opacity-80">寶可夢賽</span>
+                <span class="preset-sub text-[9px] font-normal tracking-tighter opacity-80">寶可夢賽</span>
             </button>
-            <button onclick="setPreset(30)" class="preset-btn bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white py-2.5 sm:py-3 px-1.5 rounded-xl border border-slate-800 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md">30 分鐘</button>
-            <button onclick="openCustomModal()" class="col-span-4 md:col-span-1 bg-slate-800/80 hover:bg-slate-700 text-blue-400 hover:text-blue-300 py-2.5 sm:py-3 px-1.5 rounded-xl border border-blue-900/40 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md flex items-center justify-center space-x-1.5">
+            <button onclick="setPreset(30)" class="preset-btn bg-slate-900/80 hover:bg-slate-800 text-slate-300 hover:text-white py-2 sm:py-3 px-1.5 rounded-xl border border-slate-800 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md">30 分鐘</button>
+            <button onclick="openCustomModal()" class="col-span-1 bg-slate-800/80 hover:bg-slate-700 text-blue-400 hover:text-blue-300 py-2 sm:py-3 px-1.5 rounded-xl border border-blue-900/40 font-semibold text-xs sm:text-sm md:text-base transition active:scale-95 shadow-md flex items-center justify-center space-x-1.5">
                 <i class="fa-solid fa-pen-to-square"></i>
                 <span>自訂</span>
             </button>
         </div>
 
         <div id="mainControls" class="flex items-center justify-center space-x-3 sm:space-x-4 w-full">
-            <button id="resetBtn" onclick="resetTimer()" class="flex-1 max-w-[180px] sm:max-w-[200px] bg-slate-800 hover:bg-slate-700 text-slate-200 py-3 sm:py-4 px-4 sm:px-6 rounded-2xl font-bold text-sm sm:text-base md:text-lg border border-slate-700 transition active:scale-95 shadow-xl flex items-center justify-center space-x-2">
+            <button id="resetBtn" onclick="resetTimer()" class="flex-1 max-w-[180px] sm:max-w-[200px] bg-slate-800 hover:bg-slate-700 text-slate-200 py-2.5 sm:py-4 px-4 sm:px-6 rounded-2xl font-bold text-sm sm:text-base md:text-lg border border-slate-700 transition active:scale-95 shadow-xl flex items-center justify-center space-x-2">
                 <i class="fa-solid fa-rotate-right"></i>
                 <span>重設</span>
             </button>
             
-            <button id="startPauseBtn" onclick="toggleStartPause()" class="flex-[2] max-w-[360px] sm:max-w-[400px] bg-blue-600 hover:bg-blue-500 text-white py-3 sm:py-4 px-6 sm:px-8 rounded-2xl font-black text-lg sm:text-xl md:text-2xl transition active:scale-95 shadow-[0_0_25px_rgba(37,99,235,0.4)] flex items-center justify-center space-x-3">
+            <button id="startPauseBtn" onclick="toggleStartPause()" class="flex-[2] max-w-[360px] sm:max-w-[400px] bg-blue-600 hover:bg-blue-500 text-white py-2.5 sm:py-4 px-6 sm:px-8 rounded-2xl font-black text-lg sm:text-xl md:text-2xl transition active:scale-95 shadow-[0_0_25px_rgba(37,99,235,0.4)] flex items-center justify-center space-x-3">
                 <i id="startPauseIcon" class="fa-solid fa-play"></i>
                 <span id="startPauseText">開始計時</span>
             </button>
@@ -328,6 +377,9 @@
         
         let wakeLock = null;
         let wakeLockEnabled = false;
+        // 以「結束時間點」計算剩餘秒數：iPad 鎖屏/切到背景時 JS 會被暫停，
+        // 用時間戳記回來後能自動補上經過的時間，不會「暫停」
+        let endTime = null;
 
         const minutesDisplay = document.getElementById('minutesDisplay');
         const secondsDisplay = document.getElementById('secondsDisplay');
@@ -353,6 +405,64 @@
         const wakeLockIcon = document.getElementById('wakeLockIcon');
         const wakeLockText = document.getElementById('wakeLockText');
         const fullscreenControls = document.getElementById('fullscreenControls');
+        const cardInner = document.getElementById('cardInner');
+        const displayContainer = document.getElementById('displayContainer');
+        const nowClock = document.getElementById('nowClock');
+        const endClock = document.getElementById('endClock');
+        const endLabel = document.getElementById('endLabel');
+
+        function formatClock(ts) {
+            const d = new Date(ts);
+            return [d.getHours(), d.getMinutes(), d.getSeconds()]
+                .map((n) => String(n).padStart(2, '0')).join(':');
+        }
+
+        // 現在時間 + 結束時間
+        function updateClock() {
+            const now = Date.now();
+            nowClock.textContent = formatClock(now);
+            if (isRunning && endTime !== null) {
+                endLabel.textContent = remainingSeconds <= 0 ? '已結束於' : '結束時間';
+                endClock.textContent = formatClock(endTime);
+                endClock.className = remainingSeconds <= 0 ? 'text-red-400 font-bold' : 'text-emerald-400 font-bold';
+            } else if (remainingSeconds > 0) {
+                endLabel.textContent = isRunning ? '結束時間' : '預計結束';
+                endClock.textContent = formatClock(now + remainingSeconds * 1000);
+                endClock.className = 'text-slate-500 font-bold';
+            } else {
+                endLabel.textContent = '已結束';
+                endClock.textContent = '--:--:--';
+                endClock.className = 'text-slate-500 font-bold';
+            }
+        }
+
+        // 依可用空間自動計算數字大小，讓整個頁面不需捲動
+        function fitTimer() {
+            const root = document.documentElement;
+            const cs = getComputedStyle(timerCard);
+            const availH = timerCard.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+            const availW = timerCard.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+            if (availH <= 0 || availW <= 0) return;
+            let lo = 16, hi = Math.max(window.innerWidth, window.innerHeight);
+            for (let i = 0; i < 14; i++) {
+                const mid = (lo + hi) / 2;
+                root.style.setProperty('--timer-size', mid + 'px');
+                const fits = cardInner.offsetHeight <= availH && displayContainer.scrollWidth <= availW;
+                if (fits) lo = mid; else hi = mid;
+            }
+            root.style.setProperty('--timer-size', Math.floor(lo * 0.96) + 'px');
+        }
+
+        let fitRaf = null;
+        function scheduleFit() {
+            if (fitRaf) cancelAnimationFrame(fitRaf);
+            fitRaf = requestAnimationFrame(() => { fitRaf = null; fitTimer(); });
+        }
+        window.addEventListener('resize', scheduleFit);
+        window.addEventListener('orientationchange', () => setTimeout(fitTimer, 300));
+        if (window.visualViewport) window.visualViewport.addEventListener('resize', scheduleFit);
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTimer);
+        setInterval(updateClock, 500);
 
         function initAudio() {
             if (!audioCtx) {
@@ -405,10 +515,31 @@
             }
         }
 
-        document.addEventListener('visibilitychange', async () => {
-            if (wakeLockEnabled && document.visibilityState === 'visible') {
-                await requestWakeLock();
+        function syncAfterResume() {
+            if (isRunning) {
+                timerTick();
             }
+            updateClock();
+        }
+
+        document.addEventListener('visibilitychange', async () => {
+            if (document.visibilityState === 'visible') {
+                syncAfterResume();
+                if (wakeLockEnabled) {
+                    await requestWakeLock();
+                }
+            }
+        });
+        window.addEventListener('pageshow', syncAfterResume);
+        window.addEventListener('focus', syncAfterResume);
+
+        // iOS 鎖屏後音效引擎會被中斷，需要一次使用者觸碰才能恢復
+        ['touchstart', 'pointerdown', 'keydown'].forEach((evt) => {
+            document.addEventListener(evt, () => {
+                if (audioCtx && audioCtx.state !== 'running') {
+                    audioCtx.resume().catch(() => {});
+                }
+            }, { passive: true });
         });
 
         function playBeep(freq = 440, duration = 0.15, type = 'sine') {
@@ -463,6 +594,7 @@
                 }, 2000);
             }
             stopAlarmContainer.classList.remove('hidden');
+            fitTimer();
         }
 
         function stopAlarmSound() {
@@ -473,6 +605,7 @@
             alarmStopped = true;
             stopAlarmContainer.classList.add('hidden');
             mainBody.classList.remove('flash-alert');
+            fitTimer();
         }
 
         function updateDisplay() {
@@ -481,11 +614,15 @@
             const mins = Math.floor(absSecs / 60);
             const secs = absSecs % 60;
             
-            minutesDisplay.textContent = (isNegative ? '-' : '') + String(mins).padStart(2, '0');
+            const minText = (isNegative ? '-' : '') + String(mins).padStart(2, '0');
+            const lengthChanged = minText.length !== minutesDisplay.textContent.length;
+            minutesDisplay.textContent = minText;
             secondsDisplay.textContent = String(secs).padStart(2, '0');
 
             const percentage = totalSeconds > 0 ? Math.max(0, (remainingSeconds / totalSeconds) * 100) : 0;
             progressBar.style.width = `${percentage}%`;
+            if (lengthChanged) fitTimer();
+            updateClock();
 
             if (remainingSeconds < 0) {
                 timerCard.classList.add('animate-urgent', 'border-red-500');
@@ -506,13 +643,20 @@
         }
 
         function timerTick() {
-            remainingSeconds--;
-            if (remainingSeconds <= 10 && remainingSeconds > 0) {
+            if (endTime === null) return;
+            const newRemaining = Math.ceil((endTime - Date.now()) / 1000) || 0;
+            if (newRemaining === remainingSeconds) return;
+
+            const prev = remainingSeconds;
+            remainingSeconds = newRemaining;
+            const jumped = prev - newRemaining > 1; // 從背景回來，一次跳過多秒
+
+            if (!jumped && remainingSeconds <= 10 && remainingSeconds > 0) {
                 playBeep(600, 0.1);
             }
             updateDisplay();
 
-            if (remainingSeconds === 0) {
+            if (prev > 0 && remainingSeconds <= 0) {
                 alarmStopped = false;
                 playFinalAlarmOnce();
                 startAlarmLoop();
@@ -533,7 +677,7 @@
             isRunning = true;
             requestWakeLock();
 
-            startPauseBtn.className = "flex-[2] max-w-[360px] sm:max-w-[400px] bg-amber-600 hover:bg-amber-500 text-white py-3 sm:py-4 px-6 sm:px-8 rounded-2xl font-black text-lg sm:text-xl md:text-2xl transition active:scale-95 shadow-[0_0_25px_rgba(245,158,11,0.4)] flex items-center justify-center space-x-3";
+            startPauseBtn.className = "flex-[2] max-w-[360px] sm:max-w-[400px] bg-amber-600 hover:bg-amber-500 text-white py-2.5 sm:py-4 px-6 sm:px-8 rounded-2xl font-black text-lg sm:text-xl md:text-2xl transition active:scale-95 shadow-[0_0_25px_rgba(245,158,11,0.4)] flex items-center justify-center space-x-3";
             startPauseIcon.className = "fa-solid fa-pause";
             startPauseText.textContent = "暫停計時";
 
@@ -548,15 +692,18 @@
             }
             
             clearInterval(timerInterval);
-            timerInterval = setInterval(timerTick, 1000);
+            endTime = Date.now() + remainingSeconds * 1000;
+            timerInterval = setInterval(timerTick, 250);
             playBeep(523.25, 0.1);
         }
 
         function pauseTimer() {
+            timerTick();
             isRunning = false;
             clearInterval(timerInterval);
+            endTime = null;
 
-            startPauseBtn.className = "flex-[2] max-w-[360px] sm:max-w-[400px] bg-blue-600 hover:bg-blue-500 text-white py-3 sm:py-4 px-6 sm:px-8 rounded-2xl font-black text-lg sm:text-xl md:text-2xl transition active:scale-95 shadow-[0_0_25px_rgba(37,99,235,0.4)] flex items-center justify-center space-x-3";
+            startPauseBtn.className = "flex-[2] max-w-[360px] sm:max-w-[400px] bg-blue-600 hover:bg-blue-500 text-white py-2.5 sm:py-4 px-6 sm:px-8 rounded-2xl font-black text-lg sm:text-xl md:text-2xl transition active:scale-95 shadow-[0_0_25px_rgba(37,99,235,0.4)] flex items-center justify-center space-x-3";
             startPauseIcon.className = "fa-solid fa-play";
             startPauseText.textContent = "繼續計時";
 
@@ -571,9 +718,10 @@
         function stopTimer() {
             isRunning = false;
             clearInterval(timerInterval);
+            endTime = null;
             stopAlarmSound();
 
-            startPauseBtn.className = "flex-[2] max-w-[360px] sm:max-w-[400px] bg-blue-600 hover:bg-blue-500 text-white py-3 sm:py-4 px-6 sm:px-8 rounded-2xl font-black text-lg sm:text-xl md:text-2xl transition active:scale-95 shadow-[0_0_25px_rgba(37,99,235,0.4)] flex items-center justify-center space-x-3";
+            startPauseBtn.className = "flex-[2] max-w-[360px] sm:max-w-[400px] bg-blue-600 hover:bg-blue-500 text-white py-2.5 sm:py-4 px-6 sm:px-8 rounded-2xl font-black text-lg sm:text-xl md:text-2xl transition active:scale-95 shadow-[0_0_25px_rgba(37,99,235,0.4)] flex items-center justify-center space-x-3";
             startPauseIcon.className = "fa-solid fa-play";
             startPauseText.textContent = "開始計時";
 
@@ -685,6 +833,8 @@
                     try { screen.orientation.unlock(); } catch (e) {}
                 }
             }
+            fitTimer();
+            setTimeout(fitTimer, 350);
         }
 
         timerCard.addEventListener('click', () => {
@@ -693,7 +843,9 @@
 
         window.onload = function() {
             updateDisplay();
+            fitTimer();
         };
+        fitTimer();
     </script>
 </body>
 </html>
