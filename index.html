@@ -114,6 +114,24 @@
             padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)) !important;
         }
 
+        /* iPad/iPhone：取消「點兩下放大」手勢的等待，讓按鈕第一下就反應 */
+        html, body, button, select, #timerCard {
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* 全螢幕模式的控制按鈕：放大並隨螢幕尺寸調整 */
+        #fullscreenControls > div { gap: clamp(0.5rem, 2vw, 1.5rem); flex-wrap: wrap; justify-content: center; }
+        #fullscreenControls > div > * + * { margin-left: 0 !important; }
+        #fullscreenControls button {
+            font-size: clamp(1.1rem, min(4vh, 4.5vw), 2.5rem);
+            padding: clamp(0.6rem, 2vh, 1.4rem) clamp(1rem, 3vw, 2.75rem);
+            white-space: nowrap;
+            border-radius: 1rem;
+            justify-content: center;
+        }
+        #fsPlayBtn { min-width: 7.5em; }
+
         /* 計時中按重設／快速時間：第一下進入「再按一次確認」狀態 */
         .confirm-armed {
             background-color: #dc2626 !important;
