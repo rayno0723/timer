@@ -203,7 +203,7 @@
                 <h1 class="text-base sm:text-lg md:text-xl font-bold tracking-wider text-slate-100">賽事專業計時器</h1>
                 <div class="flex items-center gap-2 mt-0.5">
                     <p id="appSubtitle" class="hidden sm:block text-xs text-slate-400">Pro Sports Countdown • 本地離線專用</p>
-                    <!-- 版本號＝強制更新按鈕（每次更新網頁時一併修改 APP_VERSION） -->
+                    <!-- 版本號＝強制更新按鈕（部署時由 GitHub Actions 自動寫入） -->
                     <button type="button" class="build-tag" id="buildTag" onclick="forceUpdateApp()" title="點擊強制更新：清除快取並重新載入最新版本"><span class="ver-label">版本：</span><span id="buildVersion"></span></button>
                 </div>
             </div>
@@ -375,56 +375,22 @@
         </div>
     </div>
 
-    <!-- 🌐 Network-First 離線 PWA Service Worker 自動註冊 -->
+    <!-- 🌐 離線 PWA：註冊 Service Worker（sw.js 由部署流程寫入版本號，每次部署自動更新） -->
     <script>
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
-                const CACHE_NAME = 'timer-netfirst-v1';
-                const swCode = `
-                    const CACHE_NAME = '${CACHE_NAME}';
-                    self.addEventListener('install', (e) => self.skipWaiting());
-                    self.addEventListener('activate', (e) => {
-                        e.waitUntil(
-                            caches.keys().then((keys) => Promise.all(
-                                keys.map((key) => key !== CACHE_NAME && caches.delete(key))
-                            )).then(() => self.clients.claim())
-                        );
-                    });
-                    self.addEventListener('fetch', (e) => {
-                        if (e.request.method !== 'GET' || !e.request.url.startsWith('http')) return;
-                        e.respondWith(
-                            fetch(e.request)
-                                .then((netRes) => {
-                                    if (netRes && (netRes.status === 200 || netRes.type === 'opaque')) {
-                                        const resClone = netRes.clone();
-                                        caches.open(CACHE_NAME).then((cache) => cache.put(e.request, resClone));
-                                    }
-                                    return netRes;
-                                })
-                                .catch(() => caches.match(e.request).then((cached) => {
-                                    if (cached) return cached;
-                                    if (e.request.mode === 'navigate') return caches.match(e.request.url) || caches.match('./');
-                                }))
-                        );
-                    });
-                `;
-                try {
-                    const blob = new Blob([swCode], { type: 'application/javascript' });
-                    const blobUrl = URL.createObjectURL(blob);
-                    navigator.serviceWorker.register(blobUrl).catch(() => {
-                        navigator.serviceWorker.register('./sw.js').catch(() => {});
-                    });
-                } catch (err) {
-                    navigator.serviceWorker.register('./sw.js').catch(() => {});
-                }
+                navigator.serviceWorker.register('./sw.js').catch((err) => {
+                    console.warn('Service Worker 註冊失敗：', err);
+                });
             });
         }
     </script>
 
     <script>
-        // 版本號：每次更新網頁時修改（台灣時間）
-        const APP_VERSION = '2026-12-13 13:46';
-        document.getElementById('buildVersion').textContent = APP_VERSION;
+        // 版本號：deploy-pages.yml 部署時自動換成「台灣時間 (commit 短碼)」
+        const APP_VERSION = '{{BUILD_VERSION}}';
+        document.getElementById('buildVersion').textContent =
+            APP_VERSION.startsWith('{{') ? '本機測試版' : APP_VERSION;
 
         // 強制更新：清除所有快取與 Service Worker，再帶防快取參數重新載入最新網頁
         async function forceUpdateApp() {

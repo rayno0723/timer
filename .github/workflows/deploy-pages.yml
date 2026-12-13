@@ -1,0 +1,68 @@
+name: 部署網頁並寫入最新版本時間
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: 檢出儲存庫檔案
+        uses: actions/checkout@v4
+
+      - name: 自動寫入台灣部署時間與版本編號
+        run: |
+          BUILD_TIME=$(TZ='Asia/Taipei' date +'%Y-%m-%d %H:%M')
+          SHORT_SHA=${GITHUB_SHA::7}
+          sed -i "s/{{BUILD_VERSION}}/${BUILD_TIME} (${SHORT_SHA})/g" index.html sw.js
+
+      - name: 準備部署檔案（只放網頁需要的檔案）
+        run: |
+          mkdir -p _site
+          cp index.html sw.js _site/
+          touch _site/.nojekyll
+
+      - name: 設定 GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: 上傳網頁部署產物
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: '_site'
+          # 名稱加上 run_attempt：按 Re-run 時同一個 run 不會出現兩個同名 artifact
+          name: github-pages-${{ github.run_attempt }}
+
+      - name: 等待部署產物可被查到
+        # 剛上傳的 artifact 有時要幾秒後才查得到，deploy-pages 立刻查會報「No artifacts named github-pages」
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NAME: github-pages-${{ github.run_attempt }}
+        run: |
+          for i in $(seq 1 12); do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?name=$NAME" --jq '.total_count' || echo 0)
+            if [ "$n" -ge 1 ]; then echo "已找到 $NAME"; exit 0; fi
+            echo "第 $i 次尚未查到 $NAME，5 秒後重試"; sleep 5
+          done
+          echo "::warning::60 秒內仍查不到 $NAME，照樣嘗試部署"
+
+      - name: 正式發布至 GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
