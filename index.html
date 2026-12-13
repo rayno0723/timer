@@ -142,6 +142,11 @@
             -webkit-tap-highlight-color: transparent;
         }
 
+        /* 大數字的字形會超出行高（line-height 0.9），Safari 會把超出的部分算進點擊範圍，
+           蓋住上下方按鈕的一半。讓數字區不接收點擊（點擊會落到計時卡片本身），按鈕再墊高一層 */
+        #displayContainer { pointer-events: none; }
+        #fullscreenControls, #stopAlarmContainer, #topInfo { position: relative; z-index: 10; }
+
         /* 全螢幕模式的控制按鈕：放大並隨螢幕尺寸調整 */
         #fullscreenControls > div { gap: clamp(0.5rem, 2vw, 1.5rem); flex-wrap: wrap; justify-content: center; }
         #fullscreenControls > div > * + * { margin-left: 0 !important; }
